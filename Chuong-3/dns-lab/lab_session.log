@@ -1,0 +1,156 @@
+### [ns1] Kiem tra cu phap va zone
+root@ns1:~# cat /etc/default/named
+OPTIONS="-u bind -4"
+root@ns1:~# named-checkconf && echo '(khong co loi)'
+(khong co loi)
+root@ns1:~# named-checkzone ds.soict.hust.com /etc/bind/zones/db.ds.soict.hust.com
+zone ds.soict.hust.com/IN: loaded serial 3
+OK
+root@ns1:~# named-checkzone 1.168.192.in-addr.arpa /etc/bind/zones/db.192.168.1
+zone 1.168.192.in-addr.arpa/IN: loaded serial 3
+OK
+### [ns1] Khoi dong BIND
+root@ns1:~# service named start
+ * Starting domain name service... named
+   ...done.
+root@ns1:~# service named status; rndc status | head -12
+ * bind is running
+version: BIND 9.18.39-0ubuntu0.22.04.8-Ubuntu (Extended Support Version) <id:>
+running on localhost: Linux x86_64 6.6.114.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Mon Dec  1 20:46:23 UTC 2025
+boot time: Sun, 29 Nov 2026 14:14:29 GMT
+last configured: Sun, 29 Nov 2026 14:14:30 GMT
+configuration file: /etc/bind/named.conf
+CPUs found: 16
+worker threads: 16
+UDP listeners per interface: 16
+number of zones: 105 (98 automatic)
+debug level: 0
+xfers running: 0
+xfers deferred: 0
+root@ns1:~# ss -lunt | grep ':53 '
+udp   UNCONN 0      0       192.168.1.20:53         0.0.0.0:*          
+udp   UNCONN 0      0       192.168.1.20:53         0.0.0.0:*          
+udp   UNCONN 0      0       192.168.1.20:53         0.0.0.0:*          
+udp   UNCONN 0      0       192.168.1.20:53         0.0.0.0:*          
+udp   UNCONN 0      0       192.168.1.20:53         0.0.0.0:*          
+udp   UNCONN 0      0       192.168.1.20:53         0.0.0.0:*          
+udp   UNCONN 0      0       192.168.1.20:53         0.0.0.0:*          
+udp   UNCONN 0      0       192.168.1.20:53         0.0.0.0:*          
+udp   UNCONN 0      0       192.168.1.20:53         0.0.0.0:*          
+udp   UNCONN 0      0       192.168.1.20:53         0.0.0.0:*          
+udp   UNCONN 0      0       192.168.1.20:53         0.0.0.0:*          
+udp   UNCONN 0      0       192.168.1.20:53         0.0.0.0:*          
+udp   UNCONN 0      0       192.168.1.20:53         0.0.0.0:*          
+udp   UNCONN 0      0       192.168.1.20:53         0.0.0.0:*          
+udp   UNCONN 0      0       192.168.1.20:53         0.0.0.0:*          
+udp   UNCONN 0      0       192.168.1.20:53         0.0.0.0:*          
+tcp   LISTEN 0      10      192.168.1.20:53         0.0.0.0:*          
+tcp   LISTEN 0      10      192.168.1.20:53         0.0.0.0:*          
+tcp   LISTEN 0      10      192.168.1.20:53         0.0.0.0:*          
+tcp   LISTEN 0      10      192.168.1.20:53         0.0.0.0:*          
+tcp   LISTEN 0      10      192.168.1.20:53         0.0.0.0:*          
+tcp   LISTEN 0      10      192.168.1.20:53         0.0.0.0:*          
+tcp   LISTEN 0      10      192.168.1.20:53         0.0.0.0:*          
+tcp   LISTEN 0      10      192.168.1.20:53         0.0.0.0:*          
+tcp   LISTEN 0      10      192.168.1.20:53         0.0.0.0:*          
+tcp   LISTEN 0      10      192.168.1.20:53         0.0.0.0:*          
+tcp   LISTEN 0      10      192.168.1.20:53         0.0.0.0:*          
+tcp   LISTEN 0      10      192.168.1.20:53         0.0.0.0:*          
+tcp   LISTEN 0      10      192.168.1.20:53         0.0.0.0:*          
+tcp   LISTEN 0      10      192.168.1.20:53         0.0.0.0:*          
+tcp   LISTEN 0      10      192.168.1.20:53         0.0.0.0:*          
+tcp   LISTEN 0      10      192.168.1.20:53         0.0.0.0:*          
+### [ns2] Kiem tra va khoi dong BIND (slave)
+root@ns2:~# named-checkconf && echo '(khong co loi)'
+(khong co loi)
+root@ns2:~# service named start
+ * Starting domain name service... named
+   ...done.
+root@ns2:~# ls -l /var/cache/bind/
+total 12
+-rw-r--r-- 1 bind bind  522 Nov 29 14:14 db.192.168.1
+-rw-r--r-- 1 bind bind  422 Nov 29 14:14 db.ds.soict.hust.com
+-rw-r--r-- 1 bind bind 1336 Nov 29 14:14 managed-keys.bind.jnl
+### [host1] Cau hinh client
+root@host1:~# ip address show to 192.168.1.0/24
+2: eth0@if146: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default  link-netnsid 0
+    inet 192.168.1.100/24 brd 192.168.1.255 scope global eth0
+       valid_lft forever preferred_lft forever
+root@host1:~# cat /etc/resolv.conf
+nameserver 192.168.1.20
+nameserver 192.168.1.21
+search ds.soict.hust.com
+### [host1] Truy van forward
+root@host1:~# nslookup host1
+Server:		192.168.1.20
+Address:	192.168.1.20#53
+
+Name:	host1.ds.soict.hust.com
+Address: 192.168.1.100
+
+root@host1:~# nslookup host2
+Server:		192.168.1.20
+Address:	192.168.1.20#53
+
+Name:	host2.ds.soict.hust.com
+Address: 192.168.1.101
+
+### [host2] Truy van reverse
+root@host2:~# nslookup 192.168.1.100
+100.1.168.192.in-addr.arpa	name = host1.ds.soict.hust.com.
+
+root@host2:~# nslookup 192.168.1.101
+101.1.168.192.in-addr.arpa	name = host2.ds.soict.hust.com.
+
+### [host1] Truy van ten mien ngoai (qua forwarders)
+root@host1:~# nslookup hust.edu.vn | tail -4
+Non-authoritative answer:
+Name:	hust.edu.vn
+Address: 202.191.59.134
+
+### Tat ns1, client van phan giai duoc nho ns2
+root@ns1:~# service named stop
+ * Stopping domain name service... named
+waiting for pid 53 to die
+giving up on pid 53 with kill -0; trying -9
+giving up on pid 53
+   ...done.
+root@host1:~# nslookup host2
+;; communications error to 192.168.1.20#53: connection refused
+;; communications error to 192.168.1.20#53: connection refused
+;; communications error to 192.168.1.20#53: connection refused
+Server:		192.168.1.21
+Address:	192.168.1.21#53
+
+Name:	host2.ds.soict.hust.com
+Address: 192.168.1.101
+;; communications error to 192.168.1.20#53: connection refused
+;; communications error to 192.168.1.20#53: connection refused
+;; communications error to 192.168.1.20#53: connection refused
+
+root@ns1:~# service named start
+ * Starting domain name service... named
+   ...done.
+### Cau 13: them host3 (192.168.1.102) vao DNS
+root@ns1:~# sed -i 's/ 3     ; Serial/ 4     ; Serial/' /etc/bind/zones/db.ds.soict.hust.com && echo 'host3.ds.soict.hust.com.        IN      A      192.168.1.102' >> /etc/bind/zones/db.ds.soict.hust.com
+root@ns1:~# sed -i 's/ 3         ; Serial/ 4         ; Serial/' /etc/bind/zones/db.192.168.1 && echo '102  IN      PTR     host3.ds.soict.hust.com.  ; 192.168.1.102' >> /etc/bind/zones/db.192.168.1
+root@ns1:~# named-checkzone ds.soict.hust.com /etc/bind/zones/db.ds.soict.hust.com
+zone ds.soict.hust.com/IN: loaded serial 4
+OK
+root@ns1:~# named-checkzone 1.168.192.in-addr.arpa /etc/bind/zones/db.192.168.1
+zone 1.168.192.in-addr.arpa/IN: loaded serial 4
+OK
+root@ns1:~# rndc reload
+server reload successful
+root@ns2:~# dig @192.168.1.21 ds.soict.hust.com SOA +short
+ns1.ds.soict.hust.com. admin.ds.soict.hust.com. 4 604800 86400 2419200 604800
+root@host1:~# nslookup host3
+Server:		192.168.1.20
+Address:	192.168.1.20#53
+
+Name:	host3.ds.soict.hust.com
+Address: 192.168.1.102
+
+root@host1:~# nslookup 192.168.1.102 192.168.1.21
+102.1.168.192.in-addr.arpa	name = host3.ds.soict.hust.com.
+

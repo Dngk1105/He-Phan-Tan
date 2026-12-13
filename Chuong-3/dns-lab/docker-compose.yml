@@ -1,0 +1,34 @@
+x-node: &node
+  image: ch3-dns
+  cap_add: [NET_ADMIN]
+services:
+  ns1:
+    <<: *node
+    build: .
+    hostname: ns1
+    volumes:
+      - ./ns1/named.conf.options:/etc/bind/named.conf.options
+      - ./ns1/named.conf.local:/etc/bind/named.conf.local
+      - ./ns1/zones:/etc/bind/zones
+    networks: {lan: {ipv4_address: 192.168.1.20}}
+  ns2:
+    <<: *node
+    hostname: ns2
+    depends_on: [ns1]
+    volumes:
+      - ./ns2/named.conf.options:/etc/bind/named.conf.options
+      - ./ns2/named.conf.local:/etc/bind/named.conf.local
+    networks: {lan: {ipv4_address: 192.168.1.21}}
+  host1:
+    <<: *node
+    hostname: host1
+    volumes: ["./hosts/resolv.conf:/etc/resolv.conf:ro"]
+    networks: {lan: {ipv4_address: 192.168.1.100}}
+  host2:
+    <<: *node
+    hostname: host2
+    volumes: ["./hosts/resolv.conf:/etc/resolv.conf:ro"]
+    networks: {lan: {ipv4_address: 192.168.1.101}}
+networks:
+  lan:
+    ipam: {config: [{subnet: 192.168.1.0/24}]}

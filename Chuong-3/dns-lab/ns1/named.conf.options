@@ -1,0 +1,23 @@
+acl "trusted" {
+        192.168.1.20;    # ns1
+        192.168.1.21;    # ns2
+        192.168.1.100;   # host1
+        192.168.1.101;   # host2
+};
+
+options {
+        directory "/var/cache/bind";
+
+        recursion yes;                 # enables recursive queries
+        allow-recursion { trusted; };  # allows recursive queries
+        listen-on { 192.168.1.20; };   # ns1 private IP address
+        allow-transfer { none; };      # disable zone transfers by default
+
+        forwarders {
+                8.8.8.8;
+                8.8.4.4;
+        };
+
+        dnssec-validation auto;
+        listen-on-v6 { none; };
+};

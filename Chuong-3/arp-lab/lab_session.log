@@ -1,0 +1,124 @@
+### Bang ARP may A truoc khi xoa
+root@machineA:~# arp -a
+root@machineA:~# ip neigh flush all
+root@machineB:~# ip neigh flush all
+root@machineA:~# arp -a; echo '(bang ARP rong)'
+(bang ARP rong)
+### Ping tu A den B
+root@machineA:~# ping -c 3 192.168.1.11
+PING 192.168.1.11 (192.168.1.11) 56(84) bytes of data.
+64 bytes from 192.168.1.11: icmp_seq=1 ttl=64 time=0.986 ms
+64 bytes from 192.168.1.11: icmp_seq=2 ttl=64 time=0.095 ms
+64 bytes from 192.168.1.11: icmp_seq=3 ttl=64 time=0.078 ms
+
+--- 192.168.1.11 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2017ms
+rtt min/avg/max/mdev = 0.078/0.386/0.986/0.424 ms
+### Goi ARP bat duoc tren B
+root@machineB:~# tshark -r /capture/arp_B.pcapng -Y arp
+Running as user "root" and group "root". This could be dangerous.
+    1 0.000000000 4a:26:90:16:53:6b → Broadcast    ARP 42 Who has 192.168.1.11? Tell 192.168.1.10
+    2 0.000034086 42:b6:96:f3:70:6d → 4a:26:90:16:53:6b ARP 42 192.168.1.11 is at 42:b6:96:f3:70:6d
+    9 5.088481746 42:b6:96:f3:70:6d → 4a:26:90:16:53:6b ARP 42 Who has 192.168.1.10? Tell 192.168.1.11
+   10 5.088538797 4a:26:90:16:53:6b → 42:b6:96:f3:70:6d ARP 42 192.168.1.10 is at 4a:26:90:16:53:6b
+### Goi ARP bat duoc tren A
+root@machineA:~# tshark -r /capture/arp_A.pcapng -Y arp
+Running as user "root" and group "root". This could be dangerous.
+    1 0.000000000 4a:26:90:16:53:6b → Broadcast    ARP 42 Who has 192.168.1.11? Tell 192.168.1.10
+    2 0.000029948 4a:26:90:16:53:6b → Broadcast    ARP 42 Who has 192.168.1.11? Tell 192.168.1.10
+    3 0.000059195 42:b6:96:f3:70:6d → 4a:26:90:16:53:6b ARP 42 192.168.1.11 is at 42:b6:96:f3:70:6d
+   10 5.088541803 42:b6:96:f3:70:6d → 4a:26:90:16:53:6b ARP 42 Who has 192.168.1.10? Tell 192.168.1.11
+   11 5.088555379 4a:26:90:16:53:6b → 42:b6:96:f3:70:6d ARP 42 192.168.1.10 is at 4a:26:90:16:53:6b
+### Chi tiet ARP request (tren B)
+root@machineB:~# tshark -r /capture/arp_B.pcapng -Y 'arp.opcode==1' -V -O eth,arp | grep -v '^Frame' | sed -n '1,40p'
+Running as user "root" and group "root". This could be dangerous.
+Ethernet II, Src: 4a:26:90:16:53:6b (4a:26:90:16:53:6b), Dst: Broadcast (ff:ff:ff:ff:ff:ff)
+    Destination: Broadcast (ff:ff:ff:ff:ff:ff)
+        Address: Broadcast (ff:ff:ff:ff:ff:ff)
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...1 .... .... .... .... = IG bit: Group address (multicast/broadcast)
+    Source: 4a:26:90:16:53:6b (4a:26:90:16:53:6b)
+        Address: 4a:26:90:16:53:6b (4a:26:90:16:53:6b)
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Type: ARP (0x0806)
+Address Resolution Protocol (request)
+    Hardware type: Ethernet (1)
+    Protocol type: IPv4 (0x0800)
+    Hardware size: 6
+    Protocol size: 4
+    Opcode: request (1)
+    Sender MAC address: 4a:26:90:16:53:6b (4a:26:90:16:53:6b)
+    Sender IP address: 192.168.1.10
+    Target MAC address: 00:00:00_00:00:00 (00:00:00:00:00:00)
+    Target IP address: 192.168.1.11
+
+Ethernet II, Src: 42:b6:96:f3:70:6d (42:b6:96:f3:70:6d), Dst: 4a:26:90:16:53:6b (4a:26:90:16:53:6b)
+    Destination: 4a:26:90:16:53:6b (4a:26:90:16:53:6b)
+        Address: 4a:26:90:16:53:6b (4a:26:90:16:53:6b)
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Source: 42:b6:96:f3:70:6d (42:b6:96:f3:70:6d)
+        Address: 42:b6:96:f3:70:6d (42:b6:96:f3:70:6d)
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Type: ARP (0x0806)
+Address Resolution Protocol (request)
+    Hardware type: Ethernet (1)
+    Protocol type: IPv4 (0x0800)
+    Hardware size: 6
+    Protocol size: 4
+    Opcode: request (1)
+    Sender MAC address: 42:b6:96:f3:70:6d (42:b6:96:f3:70:6d)
+    Sender IP address: 192.168.1.11
+    Target MAC address: 00:00:00_00:00:00 (00:00:00:00:00:00)
+### Chi tiet ARP reply (tren A)
+root@machineA:~# tshark -r /capture/arp_A.pcapng -Y 'arp.opcode==2' -V -O eth,arp | sed -n '1,40p'
+Running as user "root" and group "root". This could be dangerous.
+Frame 3: 42 bytes on wire (336 bits), 42 bytes captured (336 bits) on interface eth0, id 0
+Ethernet II, Src: 42:b6:96:f3:70:6d (42:b6:96:f3:70:6d), Dst: 4a:26:90:16:53:6b (4a:26:90:16:53:6b)
+    Destination: 4a:26:90:16:53:6b (4a:26:90:16:53:6b)
+        Address: 4a:26:90:16:53:6b (4a:26:90:16:53:6b)
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Source: 42:b6:96:f3:70:6d (42:b6:96:f3:70:6d)
+        Address: 42:b6:96:f3:70:6d (42:b6:96:f3:70:6d)
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Type: ARP (0x0806)
+Address Resolution Protocol (reply)
+    Hardware type: Ethernet (1)
+    Protocol type: IPv4 (0x0800)
+    Hardware size: 6
+    Protocol size: 4
+    Opcode: reply (2)
+    Sender MAC address: 42:b6:96:f3:70:6d (42:b6:96:f3:70:6d)
+    Sender IP address: 192.168.1.11
+    Target MAC address: 4a:26:90:16:53:6b (4a:26:90:16:53:6b)
+    Target IP address: 192.168.1.10
+
+Frame 11: 42 bytes on wire (336 bits), 42 bytes captured (336 bits) on interface eth0, id 0
+Ethernet II, Src: 4a:26:90:16:53:6b (4a:26:90:16:53:6b), Dst: 42:b6:96:f3:70:6d (42:b6:96:f3:70:6d)
+    Destination: 42:b6:96:f3:70:6d (42:b6:96:f3:70:6d)
+        Address: 42:b6:96:f3:70:6d (42:b6:96:f3:70:6d)
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Source: 4a:26:90:16:53:6b (4a:26:90:16:53:6b)
+        Address: 4a:26:90:16:53:6b (4a:26:90:16:53:6b)
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Type: ARP (0x0806)
+Address Resolution Protocol (reply)
+    Hardware type: Ethernet (1)
+    Protocol type: IPv4 (0x0800)
+    Hardware size: 6
+    Protocol size: 4
+    Opcode: reply (2)
+    Sender MAC address: 4a:26:90:16:53:6b (4a:26:90:16:53:6b)
+### Bang ARP may A sau khi ping
+root@machineA:~# arp -a
+arp-lab-machineB-1.arp-lab_lan (192.168.1.11) at 42:b6:96:f3:70:6d [ether] on eth0
+root@machineA:~# ip a show eth0 | grep ether
+    link/ether 4a:26:90:16:53:6b brd ff:ff:ff:ff:ff:ff link-netnsid 0
+root@machineB:~# ip a show eth0 | grep ether
+    link/ether 42:b6:96:f3:70:6d brd ff:ff:ff:ff:ff:ff link-netnsid 0

@@ -1,0 +1,18 @@
+services:
+  machineA:
+    build: .
+    image: ch3-arp
+    hostname: machineA
+    cap_add: [NET_ADMIN, NET_RAW]
+    volumes: ["./capture:/capture"]
+    networks: {lan: {ipv4_address: 192.168.1.10}}
+  machineB:
+    image: ch3-arp
+    hostname: machineB
+    depends_on: [machineA]
+    cap_add: [NET_ADMIN, NET_RAW]
+    volumes: ["./capture:/capture"]
+    networks: {lan: {ipv4_address: 192.168.1.11}}
+networks:
+  lan:
+    ipam: {config: [{subnet: 192.168.1.0/24}]}

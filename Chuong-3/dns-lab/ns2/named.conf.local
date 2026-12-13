@@ -1,0 +1,11 @@
+zone "ds.soict.hust.com" {
+    type slave;
+    file "db.ds.soict.hust.com";
+    masters { 192.168.1.20; };  # ns1 private IP
+};
+
+zone "1.168.192.in-addr.arpa" {
+    type slave;
+    file "db.192.168.1";
+    masters { 192.168.1.20; };  # ns1 private IP
+};
